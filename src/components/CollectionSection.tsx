@@ -6,6 +6,7 @@ import {
   MithaiCategory,
   MithaiProduct,
 } from '../data/mithai';
+import { LuxuryImage } from './LuxuryImage';
 
 interface CollectionSectionProps {
   onSelectProduct: (product: MithaiProduct) => void;
@@ -70,6 +71,8 @@ const MithaiPedestalCard = ({
         ? 'aspect-[3/3.75]'
         : 'aspect-[3/3.45]';
 
+  const hasTilt = tilt.rx !== 0 || tilt.ry !== 0;
+
   return (
     <article
       className={`group relative flex flex-col ${staggerClass}`}
@@ -89,10 +92,12 @@ const MithaiPedestalCard = ({
             onSelect();
           }
         }}
-        style={{
-          transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
-        }}
-        className="relative cursor-pointer transition-transform duration-300 ease-out will-change-transform focus:outline-none"
+        style={
+          hasTilt
+            ? { transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)` }
+            : undefined
+        }
+        className="relative cursor-pointer transition-transform duration-300 ease-out focus:outline-none"
       >
         {/* Top Archive Telemetry Header */}
         <div className="mb-3 flex items-center justify-between px-2">
@@ -106,7 +111,7 @@ const MithaiPedestalCard = ({
 
         {/* Sculptural Jharokha Arch Jewellery Frame */}
         <div
-          className={`relative overflow-hidden jharokha-arch border border-[#C6A15B]/30 bg-[#2C060D] shadow-[0_24px_65px_rgba(14,2,4,0.75)] transition-all duration-500 group-hover:border-[#E5CC91]/75 group-hover:shadow-[0_32px_80px_rgba(198,161,91,0.18)] ${archHeightClass}`}
+          className={`relative isolate overflow-hidden jharokha-arch [transform:translateZ(0)] border border-[#C6A15B]/30 bg-[#2C060D] shadow-[0_24px_65px_rgba(14,2,4,0.75)] transition-all duration-500 group-hover:border-[#E5CC91]/75 group-hover:shadow-[0_32px_80px_rgba(198,161,91,0.18)] ${archHeightClass}`}
         >
           {/* Inner Gold Filigree Arch Border */}
           <div className="pointer-events-none absolute inset-2.5 z-20 jharokha-arch border border-[#C6A15B]/20 transition-colors duration-500 group-hover:border-[#E5CC91]/50" />
@@ -119,12 +124,12 @@ const MithaiPedestalCard = ({
             }}
           />
 
-          {/* Product Studio Photography — gently scales and subtly rotates like an exhibition jewel */}
-          <img
+          {/* Product Studio Photography */}
+          <LuxuryImage
             src={product.image}
             alt={product.name}
-            loading="lazy"
-            className="h-full w-full object-cover transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-110 group-hover:rotate-[1.2deg]"
+            eager={index < 4}
+            className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
           />
 
           {/* Moody vignette */}

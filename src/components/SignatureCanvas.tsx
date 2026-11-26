@@ -96,15 +96,16 @@ export const SignatureCanvas = ({
 
     const aspect = width / height;
     const isPortrait = aspect < 0.85;
+    const isMobileDevice = width < 768 || window.matchMedia('(pointer: coarse)').matches;
     const camera = new THREE.PerspectiveCamera(isPortrait ? 46 : 40, aspect, 0.1, 40);
     camera.position.set(0, 0.45, isPortrait ? 6.8 : 5.2);
 
     const renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: !isMobileDevice,
       powerPreference: 'high-performance',
     });
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobileDevice ? 1.35 : 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.2;
     container.appendChild(renderer.domElement);
@@ -435,8 +436,14 @@ export const SignatureCanvas = ({
     const clock = new THREE.Clock();
     const tempVec = new THREE.Vector3();
     let rafId = 0;
+    let isVisible = true;
+    let isTabVisible = document.visibilityState === 'visible';
 
     const animate = () => {
+      if (!isVisible || !isTabVisible) {
+        rafId = 0;
+        return;
+      }
       const t = clock.getElapsedTime();
       const prog = progressRef.current;
 
@@ -504,10 +511,34 @@ export const SignatureCanvas = ({
       rafId = requestAnimationFrame(animate);
     };
 
-    rafId = requestAnimationFrame(animate);
+    const startLoop = () => {
+      if (!rafId && isVisible && isTabVisible) {
+        clock.getDelta();
+        rafId = requestAnimationFrame(animate);
+      }
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        isVisible = Boolean(entries[0]?.isIntersecting);
+        if (isVisible) startLoop();
+      },
+      { threshold: 0.01 }
+    );
+    observer.observe(container);
+
+    const onVisibilityChange = () => {
+      isTabVisible = document.visibilityState === 'visible';
+      if (isTabVisible) startLoop();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    startLoop();
 
     return () => {
       cancelAnimationFrame(rafId);
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('pointermove', onPointer);
       container.removeEventListener('touchmove', onTouchMove);
       container.removeEventListener('touchend', onTouchEnd);

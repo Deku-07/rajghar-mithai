@@ -11,7 +11,7 @@ export const Preloader = ({ onComplete }: PreloaderProps) => {
   useEffect(() => {
     let current = 0;
     const interval = window.setInterval(() => {
-      const increment = current < 70 ? Math.random() * 14 + 6 : Math.random() * 7 + 3;
+      const increment = current < 70 ? Math.random() * 22 + 12 : Math.random() * 14 + 8;
       current = Math.min(100, current + increment);
       setProgress(Math.floor(current));
 
@@ -19,10 +19,10 @@ export const Preloader = ({ onComplete }: PreloaderProps) => {
         window.clearInterval(interval);
         window.setTimeout(() => {
           setExiting(true);
-          window.setTimeout(onComplete, 950);
-        }, 320);
+          window.setTimeout(onComplete, 650);
+        }, 180);
       }
-    }, 55);
+    }, 38);
 
     return () => window.clearInterval(interval);
   }, [onComplete]);

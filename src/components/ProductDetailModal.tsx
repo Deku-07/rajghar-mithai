@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Check, Clock, MapPin, Minus, Plus, ShoppingBag, Sparkles, X } from 'lucide-react';
 import { MithaiProduct, WeightOption } from '../data/mithai';
+import { LuxuryImage } from './LuxuryImage';
 
 interface ProductDetailModalProps {
   product: MithaiProduct | null;
@@ -90,10 +91,11 @@ export const ProductDetailModal = ({
           {/* Decorative palace arch framing */}
           <div className="pointer-events-none absolute inset-4 jharokha-arch border border-[#C6A15B]/20 sm:inset-10" />
 
-          <div className="relative h-[300px] w-full max-w-[380px] overflow-hidden jharokha-arch border border-[#C6A15B]/45 shadow-[0_35px_90px_rgba(0,0,0,0.8)] sm:h-[420px] sm:max-w-[440px] lg:h-[520px] lg:max-w-[460px]">
-            <img
+          <div className="relative isolate h-[300px] w-full max-w-[380px] overflow-hidden jharokha-arch [transform:translateZ(0)] border border-[#C6A15B]/45 shadow-[0_35px_90px_rgba(0,0,0,0.8)] sm:h-[420px] sm:max-w-[440px] lg:h-[520px] lg:max-w-[460px]">
+            <LuxuryImage
               src={product.image}
               alt={product.name}
+              eager
               style={{
                 transform: `scale(1.08) translate3d(${-panOffset.x}px, ${-panOffset.y}px, 0)`,
               }}

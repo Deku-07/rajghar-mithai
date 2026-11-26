@@ -136,6 +136,7 @@ export const HeroCanvas = ({ diving }: HeroCanvasProps) => {
     const aspect = width / height;
     const isPortrait = aspect < 0.85;
     const isTablet = aspect >= 0.85 && aspect < 1.2;
+    const isMobileDevice = width < 768 || window.matchMedia('(pointer: coarse)').matches;
     const baseCameraZ = isPortrait ? 10.6 : isTablet ? 8.5 : 7.1;
     const baseCameraY = isPortrait ? 1.85 : 1.55;
 
@@ -143,15 +144,15 @@ export const HeroCanvas = ({ diving }: HeroCanvasProps) => {
     camera.position.set(0, baseCameraY, baseCameraZ);
 
     const renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: !isMobileDevice,
       powerPreference: 'high-performance',
       alpha: false,
     });
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobileDevice ? 1.35 : 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.18;
-    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.enabled = !isMobileDevice;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(renderer.domElement);
 
@@ -164,7 +165,7 @@ export const HeroCanvas = ({ diving }: HeroCanvasProps) => {
 
     const keyLight = new THREE.SpotLight(0xffe2a8, 42, 24, Math.PI / 4, 0.55, 1.4);
     keyLight.position.set(3.8, 6.2, 4.4);
-    keyLight.castShadow = true;
+    keyLight.castShadow = !isMobileDevice;
     keyLight.shadow.mapSize.set(1024, 1024);
     keyLight.shadow.bias = -0.0005;
     scene.add(keyLight);
@@ -519,7 +520,7 @@ export const HeroCanvas = ({ diving }: HeroCanvasProps) => {
     // =========================================================================
     // 4. CURSOR-REACTIVE FLOATING GOLD DUST PARTICLES
     // =========================================================================
-    const particleCount = 1100;
+    const particleCount = isMobileDevice ? 400 : 950;
     const pPositions = new Float32Array(particleCount * 3);
     const pBase = new Float32Array(particleCount * 3);
     const pSpeed = new Float32Array(particleCount);
@@ -643,8 +644,14 @@ export const HeroCanvas = ({ diving }: HeroCanvasProps) => {
     const clock = new THREE.Clock();
     let diveProgress = 0;
     let rafId = 0;
+    let isVisible = true;
+    let isTabVisible = document.visibilityState === 'visible';
 
     const animate = () => {
+      if (!isVisible || !isTabVisible) {
+        rafId = 0;
+        return;
+      }
       const elapsed = clock.getElapsedTime();
 
       pointer.x += (pointer.targetX - pointer.x) * 0.055;
@@ -727,10 +734,34 @@ export const HeroCanvas = ({ diving }: HeroCanvasProps) => {
       rafId = requestAnimationFrame(animate);
     };
 
-    rafId = requestAnimationFrame(animate);
+    const startLoop = () => {
+      if (!rafId && isVisible && isTabVisible) {
+        clock.getDelta();
+        rafId = requestAnimationFrame(animate);
+      }
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        isVisible = Boolean(entries[0]?.isIntersecting);
+        if (isVisible) startLoop();
+      },
+      { threshold: 0.01 }
+    );
+    observer.observe(container);
+
+    const onVisibilityChange = () => {
+      isTabVisible = document.visibilityState === 'visible';
+      if (isTabVisible) startLoop();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    startLoop();
 
     return () => {
       cancelAnimationFrame(rafId);
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('pointermove', handlePointerMove);
       container.removeEventListener('touchmove', handleTouchMove);
       container.removeEventListener('touchend', handleTouchEnd);

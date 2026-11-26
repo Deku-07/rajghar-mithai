@@ -23,7 +23,6 @@
     color: #F5EBDD;
     font-family: var(--font-sans);
     scroll-behavior: auto;
-    overflow-x: hidden;
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -32,8 +31,7 @@
     background-image:
       radial-gradient(ellipse 90% 60% at 50% 0%, rgba(112, 29, 42, 0.55) 0%, transparent 70%),
       radial-gradient(circle at 20% 50%, rgba(50, 28, 23, 0.45) 0%, transparent 60%);
-    overflow-x: hidden;
-    overscroll-behavior-y: none;
+    overflow-x: clip;
   }
 
   ::-webkit-scrollbar {
@@ -102,6 +100,17 @@
 }
 
 /* Kinetic marquee / subtle float */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @keyframes floatSlow {
   0%, 100% {
     transform: translateY(0px) rotate(0deg);

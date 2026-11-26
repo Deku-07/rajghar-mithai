@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Lenis from 'lenis';
-import { CartDrawer, CartItem } from './components/CartDrawer';
+import type { CartItem } from './components/CartDrawer';
 import { CollectionSection } from './components/CollectionSection';
 import { ContactFooter } from './components/ContactFooter';
 import { CraftsmanshipSection } from './components/CraftsmanshipSection';
@@ -8,10 +8,16 @@ import { CustomCursor } from './components/CustomCursor';
 import { Header } from './components/Header';
 import { HeroSection } from './components/HeroSection';
 import { Preloader } from './components/Preloader';
-import { ProductDetailModal } from './components/ProductDetailModal';
 import { SignatureSection } from './components/SignatureSection';
 import { StorySection } from './components/StorySection';
 import { MITHAI_PRODUCTS, MithaiProduct, WeightOption } from './data/mithai';
+
+const ProductDetailModal = lazy(() =>
+  import('./components/ProductDetailModal').then((m) => ({ default: m.ProductDetailModal }))
+);
+const CartDrawer = lazy(() =>
+  import('./components/CartDrawer').then((m) => ({ default: m.CartDrawer }))
+);
 
 export function App() {
   const [loaded, setLoaded] = useState(false);
@@ -32,11 +38,15 @@ export function App() {
   const toastTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
+    // Use native browser hardware scrolling on touch devices to avoid sticky/scroll-trap issues
+    if (window.matchMedia('(pointer: coarse)').matches) {
+      return;
+    }
+
     const lenis = new Lenis({
-      duration: 1.2,
+      duration: 1.15,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
-      touchMultiplier: 1.4,
     });
     lenisRef.current = lenis;
 
@@ -176,20 +186,24 @@ export function App() {
 
       <ContactFooter onNavigate={scrollToSection} />
 
-      <ProductDetailModal
-        product={selectedProduct}
-        onClose={() => setSelectedProduct(null)}
-        onAddToBag={addToCart}
-      />
+      <Suspense fallback={null}>
+        {selectedProduct && (
+          <ProductDetailModal
+            product={selectedProduct}
+            onClose={() => setSelectedProduct(null)}
+            onAddToBag={addToCart}
+          />
+        )}
 
-      <CartDrawer
-        open={cartOpen}
-        items={cartItems}
-        onClose={() => setCartOpen(false)}
-        onUpdateQty={handleUpdateQty}
-        onRemoveItem={handleRemoveItem}
-        onClearCart={handleClearCart}
-      />
+        <CartDrawer
+          open={cartOpen}
+          items={cartItems}
+          onClose={() => setCartOpen(false)}
+          onUpdateQty={handleUpdateQty}
+          onRemoveItem={handleRemoveItem}
+          onClearCart={handleClearCart}
+        />
+      </Suspense>
 
       {/* Subtle Royal Acquisition Toast */}
       {toastText && (

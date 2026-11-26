@@ -6,8 +6,13 @@ export const CustomCursor = () => {
   const [cursorLabel, setCursorLabel] = useState<string>('');
   const [cursorVariant, setCursorVariant] = useState<'default' | 'pointer' | 'inspect'>('default');
   const [visible, setVisible] = useState(false);
+  const [isCoarse, setIsCoarse] = useState(true);
 
   useEffect(() => {
+    const coarseMedia = window.matchMedia('(pointer: coarse)');
+    setIsCoarse(coarseMedia.matches);
+    if (coarseMedia.matches) return;
+
     const pos = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
     const target = { x: pos.x, y: pos.y };
     let rafId = 0;
@@ -15,7 +20,7 @@ export const CustomCursor = () => {
     const handleMove = (e: MouseEvent) => {
       target.x = e.clientX;
       target.y = e.clientY;
-      if (!visible) setVisible(true);
+      setVisible(true);
 
       const el = (e.target as HTMLElement | null)?.closest('[data-cursor]') as HTMLElement | null;
       const interactive = (e.target as HTMLElement | null)?.closest('a, button, [role="button"], input, select, textarea');
@@ -57,7 +62,9 @@ export const CustomCursor = () => {
       document.removeEventListener('mouseleave', handleLeave);
       cancelAnimationFrame(rafId);
     };
-  }, [visible]);
+  }, []);
+
+  if (isCoarse) return null;
 
   return (
     <div className="custom-cursor-layer pointer-events-none fixed inset-0 z-[100] overflow-hidden">

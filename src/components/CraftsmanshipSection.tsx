@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Flame } from 'lucide-react';
 import { CRAFT_CHAPTERS } from '../data/craft';
+import { LuxuryImage } from './LuxuryImage';
 
 export const CraftsmanshipSection = () => {
   const sectionRef = useRef<HTMLElement>(null);
@@ -8,7 +9,12 @@ export const CraftsmanshipSection = () => {
   const [chapterProgress, setChapterProgress] = useState(0);
 
   useEffect(() => {
-    const onScroll = () => {
+    let raf = 0;
+    let lastProg = -1;
+    let lastIdx = -1;
+
+    const updateScroll = () => {
+      raf = 0;
       const el = sectionRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
@@ -18,13 +24,26 @@ export const CraftsmanshipSection = () => {
       const raw = Math.max(0, Math.min(1, -rect.top / scrollable));
       const scaled = raw * CRAFT_CHAPTERS.length;
       const idx = Math.min(CRAFT_CHAPTERS.length - 1, Math.floor(scaled));
-      setActiveIndex(idx);
-      setChapterProgress(raw);
+      if (idx !== lastIdx) {
+        lastIdx = idx;
+        setActiveIndex(idx);
+      }
+      if (Math.abs(raw - lastProg) >= 0.015) {
+        lastProg = raw;
+        setChapterProgress(raw);
+      }
     };
 
-    onScroll();
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(updateScroll);
+    };
+
+    updateScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
   }, []);
 
   const jumpToChapter = (idx: number) => {
@@ -55,9 +74,10 @@ export const CraftsmanshipSection = () => {
                 isActive ? 'opacity-100 scale-100' : 'pointer-events-none opacity-0 scale-105'
               }`}
             >
-              <img
+              <LuxuryImage
                 src={chapter.image}
                 alt={chapter.title}
+                eager
                 className="h-full w-full object-cover transition-transform duration-700 ease-out"
                 style={{
                   transform: isActive

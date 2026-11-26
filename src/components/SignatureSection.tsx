@@ -5,28 +5,54 @@ import { ProjectedHotspot, SignatureCanvas } from './SignatureCanvas';
 
 export const SignatureSection = () => {
   const sectionRef = useRef<HTMLElement>(null);
+  const hotspotRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const [scrollProgress, setScrollProgress] = useState(0);
-  const [projectedPoints, setProjectedPoints] = useState<ProjectedHotspot[]>([]);
   const [activeHotspotId, setActiveHotspotId] = useState<string | null>('varq');
 
   useEffect(() => {
-    const handleScroll = () => {
+    let raf = 0;
+    let lastVal = -1;
+
+    const updateScroll = () => {
+      raf = 0;
       const el = sectionRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
       const totalScrollable = rect.height - window.innerHeight;
       if (totalScrollable <= 0) return;
-      const raw = -rect.top / totalScrollable;
-      setScrollProgress(Math.max(0, Math.min(1, raw)));
+      const clamped = Math.max(0, Math.min(1, -rect.top / totalScrollable));
+      if (Math.abs(clamped - lastVal) >= 0.008) {
+        lastVal = clamped;
+        setScrollProgress(clamped);
+      }
     };
 
-    handleScroll();
+    const handleScroll = () => {
+      if (!raf) raf = requestAnimationFrame(updateScroll);
+    };
+
+    updateScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
   }, []);
 
+  // Imperatively position 3D-projected hotspot buttons at 60fps without triggering React re-renders
   const handleHotspotsProject = useCallback((points: ProjectedHotspot[]) => {
-    setProjectedPoints(points);
+    points.forEach((pt, idx) => {
+      const btn = hotspotRefs.current[idx];
+      if (!btn) return;
+      if (!pt.visible) {
+        btn.style.opacity = '0';
+        btn.style.pointerEvents = 'none';
+        return;
+      }
+      btn.style.opacity = '1';
+      btn.style.pointerEvents = 'auto';
+      btn.style.transform = `translate3d(${pt.x}px, ${pt.y}px, 0) translate(-50%, -50%)`;
+    });
   }, []);
 
   const activeHotspot = SIGNATURE_HOTSPOTS.find((h) => h.id === activeHotspotId) || null;
@@ -60,19 +86,18 @@ export const SignatureSection = () => {
 
         {/* Interactive 3D Projected Hotspots — 44x44px touch targets */}
         <div className="pointer-events-none absolute inset-0 z-20">
-          {projectedPoints.map((pt, idx) => {
-            const info = SIGNATURE_HOTSPOTS[idx];
-            if (!pt.visible || !info) return null;
+          {SIGNATURE_HOTSPOTS.map((info, idx) => {
             const isSelected = activeHotspotId === info.id;
             return (
               <button
                 key={info.id}
-                onClick={() => setActiveHotspotId(isSelected ? null : info.id)}
-                style={{
-                  transform: `translate3d(${pt.x}px, ${pt.y}px, 0) translate(-50%, -50%)`,
+                ref={(el) => {
+                  hotspotRefs.current[idx] = el;
                 }}
+                onClick={() => setActiveHotspotId(isSelected ? null : info.id)}
+                style={{ opacity: 0 }}
                 aria-label={`Inspect ${info.title}`}
-                className="pointer-events-auto absolute left-0 top-0 group focus:outline-none"
+                className="pointer-events-auto absolute left-0 top-0 group focus:outline-none will-change-transform"
               >
                 <span className="relative flex h-11 w-11 items-center justify-center">
                   <span
